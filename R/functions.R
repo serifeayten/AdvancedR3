@@ -1,17 +1,15 @@
 
-#' Title
+#' Calculate descriptive statistics of each variable.
 #'
-#' @param data
+#' @param data The CV risk dataset.
 #'
-#' @returns A data.frame/tibble
-
+#' @return A data.frame/tibble.
+#'
 create_table_descriptive_stats <- function(data) {
   data |>
-    select(where(is.numeric)) |>
-    pivot_longer(everything()) |>
-    group_by(name) |>
-    summarise(across(value, list(mean = mean, sd = sd)))
+    dplyr::select(tidyselect::where(is.numeric)) |>
+    tidyr::pivot_longer(tidyselect::everything()) |>
+    dplyr::group_by(name) |>
+    dplyr::summarise(dplyr::across(value, list(mean = mean, sd = sd)))
 }
-
-create_table_descriptive_stats(targets::tar_read(cv_risk))
 
