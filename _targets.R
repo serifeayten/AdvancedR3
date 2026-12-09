@@ -52,15 +52,19 @@ tar_source()
 list(
   tar_target(
     name = data_file,
-    command ="data/cv-risk.csv",
-    format="file"),
-    tar_target(
-      name = cv_risk,
-      command = readr::read_csv(data_file, show_col_types=FALSE)
-    ),
+    command = "data/cv-risk.csv",
+    format = "file"
+  ),
+  tar_target(
+    name = cv_risk,
+    command = readr::read_csv(data_file, show_col_types = FALSE)
+  ),
   tar_quarto(
     name = report,
     path = "docs/report.qmd"
+  ),
+  tar_target(
+    name = table_descriptive_stats,
+    command = create_table_descriptive_stats(cv_risk)
   )
 )
-
