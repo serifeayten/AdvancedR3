@@ -36,13 +36,41 @@ cv_risk |>
 
 create_table_descriptive_stats <- function(data) {
   data |>
-  select(where(is.numeric)) |>
-  pivot_longer(everything()) |>
-  group_by(name) |>
-  summarise(across(value, list(mean = mean, sd = sd)))
+    select(where(is.numeric)) |>
+    pivot_longer(everything()) |>
+    group_by(name) |>
+    summarise(across(value, list(mean = mean, sd = sd)))
 }
 
 create_table_descriptive_stats(targets::tar_read(cv_risk))
 ```
 
+##Plot of counts
 
+```{r}
+cv_risk |>
+  select(where(is.logical)) |>
+  pivot_longer(everything()) |>
+  ggplot(aes(x = value)) +
+  geom_bar() +
+  facet_wrap(vars(name))
+```
+
+```{r}
+#' Plot for basic counts of variables in the CV risk data.
+#'
+#' @param data The CV risk dataset.
+#'
+#' @returns A plot object.
+
+create_plot_counts <- function(data) {
+  data |>
+    dplyr::select(where(is.logical)) |>
+    tidyr::pivot_longer(everything()) |>
+    ggplot2::ggplot(aes(x = value)) +
+    ggplot2::geom_bar() +
+    ggplot2::facet_wrap(vars(name))
+}
+
+create_plot_counts(targets::tar_read(cv_risk))
+```
