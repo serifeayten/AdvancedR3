@@ -120,24 +120,24 @@ fitted_model |>
 
 fit_model <- function(data, model) {
   subsetted_data <- data |>
-  select(all.vars(model))
+    select(all.vars(model))
 
-transformed_data <- subsetted_data |>
-  mutate(
-    across(where(is.numeric), \(x) as.vector(scale(x)))
+  transformed_data <- subsetted_data |>
+    mutate(
+      across(where(is.numeric), \(x) as.vector(scale(x)))
+    )
+
+  fitted_model <- glm(
+    formula = model,
+    data = transformed_data,
+    family = binomial(link = logit)
   )
 
-fitted_model <- glm(
-  formula = model,
-  data = transformed_data,
-  family = binomial(link = logit)
-)
-
-fitted_model |>
-  broom::tidy(exponentiate = TRUE) |>
-  mutate(
-    model = deparse(model, width.cutoff = 200), .before = everything()
-  )
+  fitted_model |>
+    broom::tidy(exponentiate = TRUE) |>
+    mutate(
+      model = deparse(model, width.cutoff = 200), .before = everything()
+    )
 }
 ```
 
@@ -150,30 +150,59 @@ data <- tar_read(cv_risk)
 #'
 #' @returns A data frame with results from all models
 
-fit_all_models <- function (data) {
-  
-
-list(
-  outcome_death~score2_10y,
-  outcome_death~ascvd_pce_10y,
-  outcome_death~score2_10y+age+gender,
-  outcome_death~ascvd_pce_10y+age+gender,
-  outcome_any_cv_event~score2_10y,
-  outcome_any_cv_event~ascvd_pce_10y+age+gender
-) |> 
-  purrr::map(\(model) fit_model(data, model)) |> 
-  purrr::list_rbind()
+fit_all_models <- function(data) {
+  list(
+    outcome_death ~ score2_10y,
+    outcome_death ~ ascvd_pce_10y,
+    outcome_death ~ score2_10y + age + gender,
+    outcome_death ~ ascvd_pce_10y + age + gender,
+    outcome_any_cv_event ~ score2_10y,
+    outcome_any_cv_event ~ ascvd_pce_10y + age + gender
+  ) |>
+    purrr::map(\(model) fit_model(data, model)) |>
+    purrr::list_rbind()
 }
 ```
 
 
 ##Extracting info from the formula
 ```{r}
-tar_read(model_results) |> 
+tar_read(model_results) |>
   mutate(
     outcome = word(model, 1),
-    predictor = word(model,3),
+    predictor = word(model, 3),
     .before = everything()
   )
 ```
 
+##Tidy up the table
+```{r}
+tar_read(model_results) |>
+  filter(str_detect(predictor, term)) |>
+  select(-term, -statistic, -p.value)
+```
+
+##Make the table prettier
+```{r}
+tar_read(model_results) |>
+  mutate(across(
+    where(is.numeric),
+    \(x) round(x, digits = 2)
+  )) |>
+  mutate(
+    adjustments = map_chr(model, \(model) {
+      word(model, start = 5:20) |>
+        str_subset("\\+", negate = TRUE) |>
+        str_c(collapse = ", ")
+    }),
+    estimate_se = glue::glue("{estimate} ({std.error})"),
+    .after = model
+  ) |>
+  filter(predictor == term) |>
+  select(-term, -statistic, -p.value, -estimate, -std.error, -model) |>
+  rename(
+    `Estimate (SE)` = estimate_se,
+    Outcome = outcome,
+    Predictor = predictor
+  )
+```

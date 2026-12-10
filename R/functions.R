@@ -82,5 +82,25 @@ fit_all_models <- function(data) {
       outcome = stringr::word(model, 1),
       predictor = stringr::word(model, 3),
       .before = tidyselect::everything()
+    ) |>
+    mutate(across(
+      where(is.numeric),
+      \(x) round(x, digits = 2)
+    )) |>
+    mutate(
+      adjustments = map_chr(model, \(model) {
+        word(model, start = 5:20) |>
+          str_subset("\\+", negate = TRUE) |>
+          str_c(collapse = ", ")
+      }),
+      estimate_se = glue::glue("{estimate} ({std.error})"),
+      .after = model
+    ) |>
+    dplyr::filter(predictor == term) |>
+    dplyr::select(-term, -statistic, -p.value, -estimate, -std.error, -model) |>
+    dplyr::rename(
+      `Estimate (SE)` = estimate_se,
+      Outcome = outcome,
+      Predictor = predictor
     )
 }
