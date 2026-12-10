@@ -1,4 +1,3 @@
-
 #' Calculate descriptive statistics of each variable.
 #'
 #' @param data The CV risk dataset.
@@ -40,10 +39,10 @@ create_plot_counts <- function(data) {
 
 fit_model <- function(data, model) {
   subsetted_data <- data |>
-    select(all.vars(model))
+    dplyr::select(all.vars(model))
 
   transformed_data <- subsetted_data |>
-    mutate(
+    dplyr::mutate(
       across(where(is.numeric), \(x) as.vector(scale(x)))
     )
 
@@ -55,8 +54,33 @@ fit_model <- function(data, model) {
 
   fitted_model |>
     broom::tidy(exponentiate = TRUE) |>
-    mutate(
+    dplyr::mutate(
       model = deparse(model, width.cutoff = 200), .before = everything()
     )
 }
 
+data <- tar_read(cv_risk)
+
+#' Fit all models to a given data frame
+#'
+#' @param data The data frame to the fit the models to
+#'
+#' @returns A data frame with results from all models
+
+fit_all_models <- function(data) {
+  list(
+    outcome_death ~ score2_10y,
+    outcome_death ~ ascvd_pce_10y,
+    outcome_death ~ score2_10y + age + gender,
+    outcome_death ~ ascvd_pce_10y + age + gender,
+    outcome_any_cv_event ~ score2_10y,
+    outcome_any_cv_event ~ ascvd_pce_10y + age + gender
+  ) |>
+    purrr::map(\(model) fit_model(data, model)) |>
+    purrr::list_rbind() |>
+    dplyr::mutate(
+      outcome = stringr::word(model, 1),
+      predictor = stringr::word(model, 3),
+      .before = tidyselect::everything()
+    )
+}
